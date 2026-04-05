@@ -1,0 +1,520 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% Modern minimal theme
+\usetheme{default}
+\useinnertheme{circles}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% Clean color palette (ChatGPT-inspired)
+\definecolor{maintext}{RGB}{52, 53, 65}
+\definecolor{accent}{RGB}{16, 163, 127}
+\definecolor{lightgray}{RGB}{247, 247, 248}
+\definecolor{medgray}{RGB}{236, 236, 241}
+\definecolor{darkaccent}{RGB}{10, 122, 95}
+
+% Apply colors
+\setbeamercolor{normal text}{fg=maintext}
+\setbeamercolor{frametitle}{fg=maintext, bg=white}
+\setbeamercolor{title}{fg=maintext}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{block title}{fg=white, bg=accent}
+\setbeamercolor{block body}{fg=maintext, bg=lightgray}
+\setbeamercolor{itemize item}{fg=accent}
+\setbeamercolor{itemize subitem}{fg=accent}
+
+% Modern fonts
+\usefonttheme{professionalfonts}
+\setbeamerfont{frametitle}{size=\Large, series=\bfseries}
+\setbeamerfont{title}{size=\huge, series=\bfseries}
+\setbeamerfont{block title}{size=\normalsize, series=\bfseries}
+
+% Packages
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+
+% Custom frame title
+\setbeamertemplate{frametitle}{
+  \vspace{0.5em}
+  \insertframetitle
+  \vspace{0.3em}
+  \hrule height 0.5pt
+  \vspace{0.5em}
+}
+
+% Metadata
+\title{Limites de la Régression Linéaire Multiple  }
+\subtitle{Solutions Avancées }
+\author{Hicham Kabouri}
+\institute{1A-DS | INSEA 2026}
+\date{\today}
+
+\begin{document}
+
+% Title
+\begin{frame}
+  \vspace{2em}
+  \titlepage
+\end{frame}
+
+% TOC
+\begin{frame}{Plan}
+  \tableofcontents
+\end{frame}
+
+% ========== SECTION 1 ==========
+\section{Multicolinéarité}
+
+\begin{frame}{Multicolinéarité — Le Problème}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Symptôme}
+      \begin{itemize}
+        \item Variables prédictives fortement corrélées
+        \item Matrice $\mathbf{X}^\top\mathbf{X}$ quasi-singulière
+        \item Variance des coefficients explose
+      \end{itemize}
+      
+      \vspace{1em}
+      \textbf{Diagnostic}
+      \begin{itemize}
+        \item VIF (Variance Inflation Factor)
+        \item Nombre de conditionnement $\kappa(\mathbf{X})$
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Formule VIF}
+        \vspace{0.3em}
+        $$\text{VIF}_j = \frac{1}{1 - R_j^2}$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Seuils}
+      \begin{itemize}
+        \item VIF $< 5$ : acceptable
+        \item VIF $> 10$ : problématique
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Solution — Régression Ridge}
+  \begin{block}{Objectif}
+    \vspace{0.3em}
+    $$\min_{\boldsymbol{\beta}} \|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|_2^2 + \lambda\|\boldsymbol{\beta}\|_2^2$$
+    \vspace{0.3em}
+  \end{block}
+  
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Avantages}
+      \begin{itemize}
+        \item Stabilise les estimations
+        \item Réduit la variance
+        \item Toujours inversible
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Trade-off}
+      \begin{itemize}
+        \item Introduit un biais
+        \item Tous coefficients $\neq 0$
+        \item Choix de $\lambda$ par CV
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats Expérimentaux}
+  \small
+  \textit{Données : n=300, p=4, multicolinéarité induite sur X3}
+  
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Diagnostic}
+        \small
+        \texttt{Nombre de conditionnement: 32.35}\\[0.3em]
+        \texttt{VIF X0: 254.81}\\
+        \texttt{VIF X1: 10.43}\\
+        \texttt{VIF X2: 255.81}\\
+        \texttt{VIF X3: 1.01}
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Performance}
+        \small
+        \texttt{Erreur L2 OLS: 0.932}\\
+        \texttt{Erreur L2 Ridge: 0.640}\\[0.5em]
+        \textcolor{accent}{\textbf{Amélioration: 31.3\%}}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== SECTION 2 ==========
+\section{Hétéroscédasticité}
+
+\begin{frame}{Hétéroscédasticité — Le Problème}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Symptôme}
+      \begin{itemize}
+        \item Variance des erreurs non constante
+        \item $\text{Var}(\varepsilon_i | X) \neq \sigma^2$
+        \item Intervalles de confiance invalides
+      \end{itemize}
+      
+      \vspace{1em}
+      \textbf{Diagnostic}
+      \begin{itemize}
+        \item Test de Breusch-Pagan
+        \item Graphique des résidus
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Test BP}
+        \vspace{0.3em}
+        $$LM = n \cdot R^2_{\text{aux}} \sim \chi^2_{p-1}$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Conséquences}
+      \begin{itemize}
+        \item MCO reste non biaisé
+        \item Mais inefficace
+        \item Tests invalides
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Solutions}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{WLS (Weighted Least Squares)}
+        \vspace{0.3em}
+        $$\min_{\boldsymbol{\beta}} \sum_{i=1}^n w_i (y_i - \mathbf{x}_i^\top \boldsymbol{\beta})^2$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Avantages}
+      \begin{itemize}
+        \item Efficace si $\Omega$ connue
+        \item Restaure BLUE
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Erreurs Robustes HC3}
+        Corrige les erreurs-types sans modifier $\hat{\beta}$
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Avantages}
+      \begin{itemize}
+        \item Pas besoin de modéliser $\Omega$
+        \item Inférence valide
+        \item Simple à implémenter
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats Expérimentaux}
+  \small
+  \textit{Données : n=400, variance proportionnelle à exp(0.5·X)}
+  
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Test BP}
+        \small
+        \texttt{Statistique LM: 68.16}\\
+        \texttt{p-value: 1.58e-15}\\[0.5em]
+        \textcolor{accent}{\textbf{Hétéroscédasticité détectée}}
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Erreurs-types}
+        \small
+        \texttt{SE OLS: 0.0559}\\
+        \texttt{SE HC3: 0.0540}\\
+        \texttt{SE WLS: 0.0390}\\[0.5em]
+        \textcolor{accent}{\textbf{WLS réduit SE de 30\%}}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== SECTION 3 ==========
+\section{Valeurs Aberrantes}
+
+\begin{frame}{Valeurs Aberrantes — Le Problème}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Symptôme}
+      \begin{itemize}
+        \item Observations extrêmes
+        \item Influence disproportionnée
+        \item Perte quadratique amplifie l'effet
+      \end{itemize}
+      
+      \vspace{1em}
+      \textbf{Diagnostic}
+      \begin{itemize}
+        \item Distance de Cook
+        \item Levier (hat values)
+        \item Résidus studentisés
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Distance de Cook}
+        \vspace{0.3em}
+        $$D_i = \frac{r_i^2}{p} \cdot \frac{h_{ii}}{(1-h_{ii})^2}$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Seuil}
+      \begin{itemize}
+        \item $D_i > 4/n$ : influent
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Solution — M-Estimateur de Huber}
+  \begin{block}{Fonction de perte}
+    \vspace{0.3em}
+    $$\rho_\delta(r) = \begin{cases}
+      \frac{1}{2} r^2 & |r| \leq \delta \\
+      \delta|r| - \frac{1}{2}\delta^2 & |r| > \delta
+    \end{cases}$$
+    \vspace{0.3em}
+  \end{block}
+  
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Propriétés}
+      \begin{itemize}
+        \item Quadratique au centre
+        \item Linéaire aux extrêmes
+        \item Influence bornée
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Robustesse}
+      \begin{itemize}
+        \item Point de rupture: 29\%
+        \item 95\% efficacité sous normalité
+        \item Résolu par IRLS
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats Expérimentaux}
+  \small
+  \textit{Données : n=300, 10 outliers injectés (3.3\%)}
+  
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Diagnostic}
+        \small
+        \texttt{Seuil Cook: 0.0133}\\
+        \texttt{Points influents: 10}\\
+        \texttt{Cook max: 0.1038}
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Performance}
+        \small
+        \texttt{Biais OLS: 0.031}\\
+        \texttt{Biais Huber: 0.025}\\
+        \texttt{MAE OLS: 0.241}\\
+        \texttt{MAE Huber: 0.020}\\[0.5em]
+        \textcolor{accent}{\textbf{Amélioration: 18.9\%}}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== SECTION 4 ==========
+\section{Haute Dimension}
+
+\begin{frame}{Haute Dimension — Le Problème}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Symptôme}
+      \begin{itemize}
+        \item $p \gtrsim n$ (plus de variables que d'observations)
+        \item $\mathbf{X}^\top\mathbf{X}$ singulière
+        \item Infinité de solutions
+        \item Surajustement
+      \end{itemize}
+      
+      \vspace{1em}
+      \textbf{Exemples}
+      \begin{itemize}
+        \item Génomique: 5000 SNPs, 800 patients
+        \item Marketing: 1200 features, 800 sessions
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Problème NP-difficile}
+        Sélection optimale de variables nécessite $2^p$ évaluations
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Conséquences}
+      \begin{itemize}
+        \item Variance infinie
+        \item Capture le bruit
+        \item Mauvaise généralisation
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Solutions — Lasso et Elastic Net}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Lasso ($L_1$)}
+        \vspace{0.3em}
+        $$\min_{\beta} \|\mathbf{y} - \mathbf{X}\beta\|_2^2 + \lambda\|\beta\|_1$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Avantages}
+      \begin{itemize}
+        \item Sparsité exacte
+        \item Sélection automatique
+        \item Interprétable
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Elastic Net ($L_1 + L_2$)}
+        \vspace{0.3em}
+        $$\min_{\beta} \|\mathbf{y} - \mathbf{X}\beta\|_2^2 + \lambda[\alpha\|\beta\|_1 + (1-\alpha)\|\beta\|_2^2]$$
+        \vspace{0.1em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Avantages}
+      \begin{itemize}
+        \item Stable avec corrélations
+        \item Peut sélectionner $> n$ variables
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats Expérimentaux}
+  \small
+  \textit{Données : n=200, p=50, 8 variables informatives}
+  
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Sélection}
+        \small
+        \texttt{Vraies variables: 8/50}\\[0.3em]
+        \texttt{Lasso sélectionne: 26/50}\\
+        \texttt{Vrais positifs: 8/8}\\[0.3em]
+        \texttt{Elastic Net: 45/50}\\
+        \texttt{Vrais positifs: 8/8}
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Performance}
+        \small
+        \texttt{R² OLS: 0.9931}\\
+        \texttt{R² Lasso: 0.9943}\\
+        \texttt{R² Elastic Net: 0.9712}\\[0.5em]
+        \textcolor{accent}{\textbf{Lasso: meilleur compromis}}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== SYNTHESIS ==========
+\section{Synthèse}
+
+\begin{frame}{Cadre de Décision}
+  \begin{center}
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Problème} & \textbf{Test} & \textbf{Solution} \\
+    \midrule
+    Multicolinéarité & VIF $> 10$ & Ridge / Elastic Net \\
+    Hétéroscédasticité & Breusch-Pagan & WLS / HC3 \\
+    Outliers & Cook's D $> 4/n$ & Huber \\
+    Haute dimension & $p \gtrsim n$ & Lasso / Elastic Net \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  
+  \vspace{1.5em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Priorités}
+      \begin{enumerate}
+        \item Vérifier $p$ vs $n$
+        \item Calculer VIF
+        \item Tester hétéroscédasticité
+        \item Identifier outliers
+      \end{enumerate}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Recommandations}
+      \begin{itemize}
+        \item Toujours valider par CV
+        \item Combiner plusieurs diagnostics
+        \item Privilégier la simplicité
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Références}
+  \small
+  \begin{itemize}
+    \item Hastie, T., Tibshirani, R., \& Friedman, J. (2009). \textit{The Elements of Statistical Learning}. Springer.
+    \item Greene, W.H. (2018). \textit{Econometric Analysis}, 8th ed. Pearson.
+    \item Zou, H., \& Hastie, T. (2005). Regularization and variable selection via the elastic net. \textit{JRSS-B}.
+    \item Huber, P.J. (1964). Robust estimation of a location parameter. \textit{Ann. Math. Stat.}
+  \end{itemize}
+  
+  \vspace{2em}
+  \begin{center}
+    \Large
+    \textcolor{accent}{Merci pour votre attention}
+  \end{center}
+\end{frame}
+
+\end{document}

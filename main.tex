@@ -1,0 +1,811 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% Modern minimal theme
+\usetheme{default}
+\useinnertheme{circles}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% Clean color palette
+\definecolor{maintext}{RGB}{52, 53, 65}
+\definecolor{accent}{RGB}{16, 163, 127}
+\definecolor{lightgray}{RGB}{247, 247, 248}
+\definecolor{medgray}{RGB}{236, 236, 241}
+\definecolor{darkaccent}{RGB}{10, 122, 95}
+\definecolor{titleblue}{RGB}{41, 98, 255}
+
+% Apply colors
+\setbeamercolor{normal text}{fg=maintext}
+\setbeamercolor{frametitle}{fg=maintext, bg=white}
+\setbeamercolor{title}{fg=titleblue}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{block title}{fg=white, bg=accent}
+\setbeamercolor{block body}{fg=maintext, bg=lightgray}
+\setbeamercolor{itemize item}{fg=accent}
+\setbeamercolor{itemize subitem}{fg=accent}
+
+% Modern fonts
+\usefonttheme{professionalfonts}
+\setbeamerfont{frametitle}{size=\Large, series=\bfseries}
+\setbeamerfont{title}{size=\huge, series=\bfseries}
+\setbeamerfont{subtitle}{size=\large}
+\setbeamerfont{block title}{size=\normalsize, series=\bfseries}
+
+% Packages
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{graphicx}
+
+% Custom frame title
+\setbeamertemplate{frametitle}{
+  \vspace{0.5em}
+  \insertframetitle
+  \vspace{0.3em}
+  \hrule height 0.5pt
+  \vspace{0.5em}
+}
+
+% Metadata
+\title{Limites de la Régression Linéaire Multiple}
+
+\subtitle{Détection, Diagnostic et Méthodes de Correction}
+\author{Hicham Kabouri}
+\institute{1A-DS | INSEA 2026}
+\date{\today}
+
+\begin{document}
+
+% Title with decoration
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[accent!10] (current page.north west) rectangle ([yshift=-3.5cm]current page.north east);
+    \node[anchor=north] at ([yshift=-1.8cm]current page.north) {
+      \begin{minipage}{0.9\textwidth}
+        \centering
+        {\usebeamerfont{title}\color{accent}\inserttitle\par}
+      \end{minipage}
+    };
+    \node[anchor=north] at ([yshift=-4.2cm]current page.north) {
+      \begin{minipage}{0.9\textwidth}
+        \centering
+        {\usebeamerfont{subtitle}\color{maintext}\insertsubtitle\par}
+      \end{minipage}
+    };
+    \node[anchor=south] at ([yshift=2cm]current page.south) {
+      \begin{minipage}{0.9\textwidth}
+        \centering
+        {\large\insertauthor\par}
+        \vspace{0.3em}
+        {\insertinstitute\par}
+        \vspace{0.3em}
+        {\small\insertdate\par}
+      \end{minipage}
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% TOC
+\begin{frame}{Plan}
+  \tableofcontents
+\end{frame}
+
+% ========== SECTION 1 ==========
+\section{Multicolinéarité}
+
+\begin{frame}{Multicolinéarité — Problématique}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Définition}
+      
+      Corrélation forte entre variables explicatives rendant $\mathbf{X}^\top\mathbf{X}$ quasi-singulière.
+      
+      \vspace{0.5em}
+      \textbf{Conséquences}
+      \begin{itemize}
+        \item Variance des $\hat{\beta}_j$ explose
+        \item Coefficients instables
+        \item Intervalles de confiance larges
+        \item Tests non significatifs
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Exemple réel}
+      
+      Prédiction prix immobilier : surface habitable, nombre de pièces, surface totale (corrélation $> 0.90$)
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Formulation mathématique}
+        \vspace{0.3em}
+        $$\exists\, \mathbf{c} \neq \mathbf{0} : \mathbf{X}\mathbf{c} \approx \mathbf{0}$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \begin{block}{Variance gonflée}
+        \vspace{0.3em}
+        $$\text{Var}(\hat{\beta}_j) = \frac{\sigma^2}{(n-1)s_{x_j}^2} \cdot \underbrace{\frac{1}{1-R_j^2}}_{\text{VIF}_j}$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Diagnostic : VIF}
+      \begin{itemize}
+        \item VIF $< 5$ : acceptable
+        \item VIF $\in [5,10)$ : modéré
+        \item VIF $\geq 10$ : sévère
+      \end{itemize}
+      
+      \small\textit{Voir Annexe A pour détails VIF}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Solution — Régression Ridge}
+  \begin{block}{Problème d'optimisation}
+    \vspace{0.3em}
+    $$\min_{\boldsymbol{\beta}} \|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|_2^2 + \lambda\|\boldsymbol{\beta}\|_2^2$$
+    $$\Rightarrow \hat{\boldsymbol{\beta}}_{\text{Ridge}} = (\mathbf{X}^\top\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^\top\mathbf{y}$$
+    \vspace{0.3em}
+  \end{block}
+  
+  \vspace{0.5em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Mécanisme}
+      
+      Pénalisation $L_2$ : ajoute $\lambda$ aux valeurs propres de $\mathbf{X}^\top\mathbf{X}$
+      
+      \vspace{0.5em}
+      \textbf{Trade-off biais-variance}
+      $$\text{MSE} = \text{Biais}^2 + \text{Variance}$$
+      
+      \begin{itemize}
+        \item $\lambda \uparrow$ : biais $\uparrow$, variance $\downarrow$
+        \item Choix optimal par validation croisée
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Propriétés}
+      \begin{itemize}
+        \item Toujours inversible
+        \item Solution unique et stable
+        \item Tous coefficients $\neq 0$
+        \item Pas de sélection de variables
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Exemple réel}
+      
+      Génomique : 5000 SNPs corrélés, Ridge stabilise les estimations pour prédiction de maladies
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats Expérimentaux — Multicolinéarité}
+  \small
+  \textbf{Configuration :} $n=300$, $p=4$, $X_3 = 0.85 X_1 + 0.15 X_2$ (multicolinéarité induite)
+  
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Diagnostic}
+        \small
+        \texttt{Nombre de conditionnement: 32.35}\\
+        \texttt{(seuil critique: 30)}\\[0.5em]
+        \textbf{VIF par variable:}\\
+        \texttt{X0: 254.81 (sévère)}\\
+        \texttt{X1: 10.43 (sévère)}\\
+        \texttt{X2: 255.81 (sévère)}\\
+        \texttt{X3: 1.01 (acceptable)}
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Performance}
+        \small
+        \textbf{Erreur L2 des coefficients:}\\
+        \texttt{OLS: 0.932}\\
+        \texttt{Ridge ($\lambda$=0.052): 0.640}\\[0.5em]
+        \textcolor{accent}{\textbf{Amélioration: 31.3\%}}\\[0.5em]
+        \textbf{Interprétation:}\\
+        Ridge réduit l'instabilité des coefficients en pénalisant leur magnitude
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== SECTION 2 ==========
+\section{Hétéroscédasticité}
+
+\begin{frame}{Hétéroscédasticité — Problématique}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Définition}
+      
+      Variance des erreurs non constante : $\text{Var}(\varepsilon_i | X) \neq \sigma^2$
+      
+      \vspace{0.5em}
+      \textbf{Conséquences}
+      \begin{itemize}
+        \item MCO reste non biaisé
+        \item Mais inefficace (non BLUE)
+        \item Erreurs-types incorrectes
+        \item Tests et IC invalides
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Exemple réel}
+      
+      Prédiction salaires : variance augmente avec le revenu (bonus, stock-options variables)
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Formulation}
+        \vspace{0.3em}
+        $$\mathbb{E}[\boldsymbol{\varepsilon}\boldsymbol{\varepsilon}^\top | \mathbf{X}] = \boldsymbol{\Omega} \neq \sigma^2\mathbf{I}$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \begin{block}{Test de Breusch-Pagan}
+        \vspace{0.3em}
+        $H_0$ : Homoscédasticité\\
+        $$LM = n \cdot R^2_{\text{aux}} \sim \chi^2_{p-1}$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Diagnostic}
+      
+      Régression auxiliaire : $\hat{\varepsilon}_i^2$ sur $\mathbf{X}$
+      
+      \small\textit{Voir Annexe B pour procédure détaillée}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Solutions — WLS et Erreurs Robustes}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{WLS (Weighted Least Squares)}
+        \vspace{0.3em}
+        $$\min_{\boldsymbol{\beta}} \sum_{i=1}^n w_i (y_i - \mathbf{x}_i^\top \boldsymbol{\beta})^2$$
+        $$w_i = 1/\hat{\sigma}_i^2$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Propriétés}
+      \begin{itemize}
+        \item Efficace si $\Omega$ connue
+        \item Restaure BLUE
+        \item Modifie $\hat{\beta}$
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{HC3 (Erreurs Robustes)}
+        \vspace{0.3em}
+        $$\hat{\mathbf{V}}_{\text{HC3}} = (\mathbf{X}^\top\mathbf{X})^{-1} \left(\sum_i \frac{\hat{\varepsilon}_i^2}{(1-h_{ii})^2} \mathbf{x}_i\mathbf{x}_i^\top\right) (\mathbf{X}^\top\mathbf{X})^{-1}$$
+        \vspace{0.1em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Propriétés}
+      \begin{itemize}
+        \item $\hat{\beta}$ inchangé
+        \item Corrige seulement SE
+        \item Pas besoin de modéliser $\Omega$
+        \item Meilleur en petit échantillon
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats Expérimentaux — Hétéroscédasticité}
+  \small
+  \textbf{Configuration :} $n=400$, variance $\propto \exp(0.5 \cdot X_1)$
+  
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Test de Breusch-Pagan}
+        \small
+        \texttt{Statistique LM: 68.16}\\
+        \texttt{p-value: 1.58e-15}\\[0.5em]
+        \textcolor{accent}{\textbf{Conclusion: Hétéroscédasticité détectée}}\\[0.5em]
+        Rejet de $H_0$ au seuil 5\%
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Comparaison Erreurs-types}
+        \small
+        \textbf{Pour $\beta_1$ :}\\
+        \texttt{SE OLS: 0.0559}\\
+        \texttt{SE HC3: 0.0540 (↓3\%)}\\
+        \texttt{SE WLS: 0.0390 (↓30\%)}\\[0.5em]
+        \textbf{Largeur IC 95\% :}\\
+        \texttt{OLS: 0.220}\\
+        \texttt{WLS: 0.153 (↓30\%)}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== SECTION 3 ==========
+\section{Valeurs Aberrantes}
+
+\begin{frame}{Valeurs Aberrantes — Problématique}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Définition}
+      
+      Observations extrêmes avec influence disproportionnée sur $\hat{\beta}$
+      
+      \vspace{0.5em}
+      \textbf{Types}
+      \begin{itemize}
+        \item \textbf{Outlier en $y$} : résidu élevé, faible levier
+        \item \textbf{Point de levier} : $h_{ii}$ élevé, loin dans espace $X$
+        \item \textbf{Point influent} : les deux combinés
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Exemple réel}
+      
+      Coûts hospitaliers : 2\% patients (soins intensifs) génèrent 40\% des coûts
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Distance de Cook}
+        \vspace{0.3em}
+        $$D_i = \frac{r_i^2}{p \cdot \text{MSE}} \cdot \frac{h_{ii}}{(1-h_{ii})^2}$$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Interprétation}
+      \begin{itemize}
+        \item $D_i > 4/n$ : influent
+        \item $D_i > 1$ : très influent
+        \item Combine résidu et levier
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Levier (Hat matrix)}
+      $$h_{ii} = [\mathbf{H}]_{ii}, \quad \sum h_{ii} = p$$
+      
+      \small\textit{Voir Annexe C pour détails}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Solution — M-Estimateur de Huber}
+  \begin{block}{Fonction de perte robuste}
+    \vspace{0.3em}
+    $\rho_\delta(r) = \begin{cases}
+      \frac{1}{2} r^2 & |r| \leq \delta \\
+      \delta|r| - \frac{1}{2}\delta^2 & |r| > \delta
+    \end{cases}$
+    \vspace{0.3em}
+  \end{block}
+  
+  \vspace{0.5em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Mécanisme}
+      \begin{itemize}
+        \item Quadratique au centre (efficacité)
+        \item Linéaire aux extrêmes (robustesse)
+        \item Influence bornée à $\delta$
+        \item Résolu par IRLS
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Propriétés}
+      \begin{itemize}
+        \item Point de rupture : 29\%
+        \item 95\% efficacité sous normalité
+        \item Domine MCO sous queues lourdes
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Choix de $\delta$}
+      
+      Standard : $\delta = 1.35$ (compromis optimal)
+      
+      \vspace{0.5em}
+      \textbf{Exemple réel}
+      
+      Finance : rendements boursiers avec événements extrêmes (krachs), Huber résiste mieux que MCO
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats Expérimentaux — Valeurs Aberrantes}
+  \small
+  \textbf{Configuration :} $n=300$, 10 outliers injectés (+8 unités, 3.3\%)
+  
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Diagnostic Cook's D}
+        \small
+        \texttt{Seuil 4/n: 0.0133}\\
+        \texttt{Points influents: 10}\\
+        \texttt{Cook max: 0.1038}\\[0.5em]
+        \textbf{Indices:} [250-259]\\[0.5em]
+        Tous les outliers détectés
+      \end{block}
+      
+      \vspace{0.5em}
+      \begin{center}
+        \includegraphics[width=0.9\textwidth]{outliers_analysis.png}
+      \end{center}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Performance}
+        \small
+        \textbf{Biais sur $\beta_1$ (vrai: 3.0):}\\
+        \texttt{OLS: 0.031}\\
+        \texttt{Huber: 0.025 (↓19\%)}\\[0.5em]
+        \textbf{MAE sur vraies valeurs:}\\
+        \texttt{OLS: 0.241}\\
+        \texttt{Huber: 0.020}\\[0.5em]
+        \textcolor{accent}{\textbf{Amélioration MAE: 91.7\%}}\\[0.5em]
+        Huber résiste efficacement aux outliers
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== SECTION 4 ==========
+\section{Haute Dimension}
+
+\begin{frame}{Haute Dimension — Problématique}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Définition}
+      
+      $p \gtrsim n$ : plus de variables que d'observations
+      
+      \vspace{0.5em}
+      \textbf{Conséquences}
+      \begin{itemize}
+        \item $\mathbf{X}^\top\mathbf{X}$ singulière
+        \item Infinité de solutions
+        \item $\text{Var}(\hat{\beta}) \to \infty$
+        \item Surajustement sévère
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Exemples réels}
+      \begin{itemize}
+        \item Génomique : 5000 SNPs, 800 patients
+        \item Marketing : 1200 features, 800 sessions
+        \item Imagerie : 10000 pixels, 500 images
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Problème fondamental}
+        \vspace{0.3em}
+        $\text{rank}(\mathbf{X}^\top\mathbf{X}) \leq \min(n,p)$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Sélection optimale}
+      
+      NP-difficile : $2^p$ sous-ensembles possibles
+      
+      \vspace{0.5em}
+      \textbf{Besoin}
+      \begin{itemize}
+        \item Régularisation
+        \item Sélection de variables
+        \item Réduction de dimension
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Solutions — Lasso et Elastic Net}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Lasso ($L_1$)}
+        \vspace{0.3em}
+        $\min_{\beta} \|\mathbf{y} - \mathbf{X}\beta\|_2^2 + \lambda\|\beta\|_1$
+        \vspace{0.3em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Propriétés}
+      \begin{itemize}
+        \item Sparsité exacte : $\hat{\beta}_j = 0$
+        \item Sélection automatique
+        \item Interprétable
+        \item Limité à $n$ variables si $p > n$
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Géométrie}
+      
+      Boule $L_1$ (losange) avec coins $\Rightarrow$ sparsité
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Elastic Net ($L_1 + L_2$)}
+        \vspace{0.3em}
+        $\min_{\beta} \|\mathbf{y} - \mathbf{X}\beta\|_2^2 + \lambda[\alpha\|\beta\|_1 + (1-\alpha)\|\beta\|_2^2]$
+        \vspace{0.1em}
+      \end{block}
+      
+      \vspace{0.5em}
+      \textbf{Avantages vs Lasso}
+      \begin{itemize}
+        \item Stable avec corrélations
+        \item Peut sélectionner $> n$ variables
+        \item Grouping effect
+        \item Deux hyperparamètres
+      \end{itemize}
+      
+      \vspace{0.5em}
+      \textbf{Choix}
+      
+      $\alpha \in [0,1]$ par CV : $\alpha=1$ (Lasso), $\alpha=0$ (Ridge)
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Résultats Expérimentaux — Haute Dimension}
+  \small
+  \textbf{Configuration :} $n=200$, $p=50$, 8 variables informatives
+  
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Sélection de variables}
+        \small
+        \textbf{Vraies variables: 8/50}\\[0.5em]
+        \texttt{Lasso ($\lambda$=0.540):}\\
+        \texttt{  Sélectionnées: 26/50}\\
+        \texttt{  Vrais positifs: 8/8 [OK]}\\
+        \texttt{  Faux positifs: 18}\\[0.5em]
+        \texttt{Elastic Net ($\lambda$=0.233, $\alpha$=0.5):}\\
+        \texttt{  Sélectionnées: 45/50}\\
+        \texttt{  Vrais positifs: 8/8 [OK]}\\
+        \texttt{  Faux positifs: 37}
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Performance R² CV}
+        \small
+        \texttt{OLS: 0.9931}\\
+        \texttt{Lasso: 0.9943}\\
+        \texttt{Elastic Net: 0.9712}\\[0.5em]
+        \textcolor{accent}{\textbf{Lasso: meilleur compromis}}\\[0.5em]
+        \textbf{Norme L2 coefficients:}\\
+        \texttt{OLS: 146.08}\\
+        \texttt{Lasso: 144.79}\\
+        \texttt{Elastic Net: 127.87}\\[0.5em]
+        Elastic Net plus parcimonieux
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== SYNTHESIS ==========
+\section{Synthèse}
+
+\begin{frame}{Cadre de Décision Unifié}
+  \begin{center}
+  \small
+  \begin{tabular}{llll}
+    \toprule
+    \textbf{Problème} & \textbf{Test} & \textbf{Solution} & \textbf{Garantie} \\
+    \midrule
+    Multicolinéarité & VIF $> 10$ & Ridge & Stabilité \\
+    & $\kappa(\mathbf{X}) > 30$ & Elastic Net & $\text{Var} \downarrow$ \\[0.3em]
+    Hétéroscédasticité & Breusch-Pagan & WLS / HC3 & BLUE / SE valides \\[0.3em]
+    Outliers & Cook's D $> 4/n$ & Huber & Robustesse 29\% \\[0.3em]
+    Haute dimension & $p \gtrsim n$ & Lasso / ElasticNet & Sparsité \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Algorithme de décision}
+      \begin{enumerate}
+        \item Vérifier $p$ vs $n$
+        \item Calculer VIF
+        \item Tester hétéroscédasticité
+        \item Identifier outliers
+        \item Choisir solution adaptée
+      \end{enumerate}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Recommandations}
+      \begin{itemize}
+        \item Toujours valider par CV
+        \item Combiner diagnostics
+        \item Privilégier simplicité
+        \item Documenter choix
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ========== APPENDIX ==========
+\appendix
+\section*{Annexes}
+
+\begin{frame}{Annexe A — Variance Inflation Factor (VIF)}
+  \textbf{Définition et calcul}
+  
+  Le VIF quantifie l'inflation de la variance d'un coefficient due à la multicolinéarité.
+  
+  \vspace{0.5em}
+  \begin{block}{Formule}
+    \vspace{0.3em}
+    $\text{VIF}_j = \frac{1}{1 - R_j^2}$
+    \vspace{0.3em}
+  \end{block}
+  
+  \vspace{0.5em}
+  \textbf{Procédure de calcul}
+  \begin{enumerate}
+    \item Régresser $X_j$ sur toutes les autres variables : $X_j = \gamma_0 + \sum_{k \neq j} \gamma_k X_k + u$
+    \item Calculer le $R^2_j$ de cette régression auxiliaire
+    \item Appliquer la formule : $\text{VIF}_j = \frac{1}{1-R^2_j}$
+  \end{enumerate}
+  
+  \vspace{0.5em}
+  \textbf{Interprétation}
+  \begin{itemize}
+    \item $\text{VIF}_j = 1$ : aucune corrélation avec autres variables
+    \item $\text{VIF}_j = 5$ : variance multipliée par 5
+    \item $\text{VIF}_j = 10$ : variance multipliée par 10 (seuil critique)
+  \end{itemize}
+  
+  \small
+  Source : [DataCamp, 2024; Number Analytics, 2024]
+\end{frame}
+
+\begin{frame}{Annexe B — Test de Breusch-Pagan}
+  \textbf{Objectif}
+  
+  Tester l'homoscédasticité des erreurs dans un modèle de régression.
+  
+  \vspace{0.5em}
+  \begin{block}{Hypothèses}
+    \vspace{0.3em}
+    $H_0$ : $\text{Var}(\varepsilon_i | \mathbf{X}) = \sigma^2$ (homoscédasticité)\\
+    $H_1$ : $\text{Var}(\varepsilon_i | \mathbf{X}) = h(\mathbf{z}_i)$ (hétéroscédasticité)
+    \vspace{0.3em}
+  \end{block}
+  
+  \vspace{0.5em}
+  \textbf{Procédure détaillée}
+  \begin{enumerate}
+    \item Estimer le modèle par MCO : $\mathbf{y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon}$
+    \item Calculer les résidus : $\hat{\varepsilon}_i = y_i - \mathbf{x}_i^\top\hat{\boldsymbol{\beta}}$
+    \item Estimer $\hat{\sigma}^2 = \frac{1}{n}\sum_{i=1}^n \hat{\varepsilon}_i^2$
+    \item Régression auxiliaire : $\frac{\hat{\varepsilon}_i^2}{\hat{\sigma}^2} = \gamma_0 + \gamma_1 x_{i1} + \cdots + \gamma_p x_{ip} + v_i$
+    \item Calculer $R^2_{\text{aux}}$ de cette régression
+    \item Statistique de test : $LM = n \cdot R^2_{\text{aux}} \sim \chi^2_{p-1}$
+  \end{enumerate}
+  
+  \vspace{0.5em}
+  \textbf{Décision}
+  
+  Rejeter $H_0$ si $p\text{-value} < \alpha$ (typiquement $\alpha = 0.05$)
+  
+  \small
+  Source : [Wikiwand, 2024; GeeksforGeeks, 2024]
+\end{frame}
+
+\begin{frame}{Annexe C — Distance de Cook}
+  \textbf{Objectif}
+  
+  Mesurer l'influence d'une observation sur les coefficients estimés.
+  
+  \vspace{0.5em}
+  \begin{block}{Formule complète}
+    \vspace{0.3em}
+    $D_i = \frac{(\hat{\boldsymbol{\beta}} - \hat{\boldsymbol{\beta}}_{(-i)})^\top (\mathbf{X}^\top\mathbf{X}) (\hat{\boldsymbol{\beta}} - \hat{\boldsymbol{\beta}}_{(-i)})}{p \cdot \text{MSE}}$
+    \vspace{0.3em}
+  \end{block}
+  
+  \vspace{0.5em}
+  \textbf{Forme équivalente}
+  
+  $D_i = \frac{r_i^2}{p \cdot \text{MSE}} \cdot \frac{h_{ii}}{(1-h_{ii})^2}$
+  
+  où :
+  \begin{itemize}
+    \item $r_i$ : résidu brut de l'observation $i$
+    \item $h_{ii}$ : levier de l'observation $i$ (élément diagonal de $\mathbf{H} = \mathbf{X}(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top$)
+    \item $p$ : nombre de paramètres (incluant l'intercept)
+    \item $\text{MSE}$ : erreur quadratique moyenne
+  \end{itemize}
+  
+  \vspace{0.5em}
+  \textbf{Interprétation}
+  \begin{itemize}
+    \item $D_i > 4/n$ : observation influente (règle empirique)
+    \item $D_i > 1$ : observation très influente
+    \item Combine résidu (écart en $y$) et levier (écart en $X$)
+  \end{itemize}
+  
+  \small
+  Source : [Number Analytics, 2024; Cook, 1977]
+\end{frame}
+
+\begin{frame}{Annexe D — Ridge Regression : Dérivation}
+  \textbf{Problème d'optimisation}
+  
+  $\min_{\boldsymbol{\beta}} \|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|_2^2 + \lambda\|\boldsymbol{\beta}\|_2^2$
+  
+  \vspace{0.5em}
+  \textbf{Dérivation de la solution}
+  
+  Développons l'objectif :
+  $L(\boldsymbol{\beta}) = (\mathbf{y} - \mathbf{X}\boldsymbol{\beta})^\top(\mathbf{y} - \mathbf{X}\boldsymbol{\beta}) + \lambda\boldsymbol{\beta}^\top\boldsymbol{\beta}$
+  
+  Gradient :
+  $\frac{\partial L}{\partial \boldsymbol{\beta}} = -2\mathbf{X}^\top(\mathbf{y} - \mathbf{X}\boldsymbol{\beta}) + 2\lambda\boldsymbol{\beta}$
+  
+  Condition du premier ordre ($\nabla L = 0$) :
+  $-\mathbf{X}^\top\mathbf{y} + \mathbf{X}^\top\mathbf{X}\boldsymbol{\beta} + \lambda\boldsymbol{\beta} = 0$
+  
+  $(\mathbf{X}^\top\mathbf{X} + \lambda\mathbf{I})\boldsymbol{\beta} = \mathbf{X}^\top\mathbf{y}$
+  
+  \begin{block}{Solution}
+    \vspace{0.3em}
+    $\hat{\boldsymbol{\beta}}_{\text{Ridge}} = (\mathbf{X}^\top\mathbf{X} + \lambda\mathbf{I})^{-1}\mathbf{X}^\top\mathbf{y}$
+    \vspace{0.3em}
+  \end{block}
+  
+  \textbf{Propriété clé}
+  
+  $\mathbf{X}^\top\mathbf{X} + \lambda\mathbf{I}$ est toujours inversible pour $\lambda > 0$
+  
+  \small
+  Source : [Medium, 2024; Number Analytics, 2024]
+\end{frame}
+
+\begin{frame}{Références}
+  \small
+  \begin{itemize}
+    \item Hastie, T., Tibshirani, R., \& Friedman, J. (2009). \textit{The Elements of Statistical Learning}. Springer.
+    \item Greene, W.H. (2018). \textit{Econometric Analysis}, 8th ed. Pearson.
+    \item Zou, H., \& Hastie, T. (2005). Regularization and variable selection via the elastic net. \textit{JRSS-B}, 67(2), 301--320.
+    \item Huber, P.J. (1964). Robust estimation of a location parameter. \textit{Ann. Math. Stat.}, 35(1), 73--101.
+    \item Cook, R.D. (1977). Detection of influential observation in linear regression. \textit{Technometrics}, 19(1), 15--18.
+    \item Breusch, T.S., \& Pagan, A.R. (1979). A simple test for heteroscedasticity and random coefficient variation. \textit{Econometrica}, 47(5), 1287--1294.
+    \item DataCamp (2024). Variance Inflation Factor: How to Detect Multicollinearity.
+    \item Number Analytics (2024). Essential Insights Into VIF, Breusch-Pagan Test, and Cook's Distance.
+  \end{itemize}
+  
+  \vspace{2em}
+  \begin{center}
+    \Large
+    \textcolor{accent}{Merci pour votre attention}
+  \end{center}
+\end{frame}
+
+\end{document}
